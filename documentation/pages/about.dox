@@ -1,5 +1,5 @@
 /** @page about About
-  @section doc ModernCppStarter Documentation 
-  This is the auto-generated documentation for the initial project of the ModernCppStarter.
-  It shows how we can use Doxygen to automatically build a browsable documentation for your projects.
+  quantviz reads GGUF models, also from inside a llamafile, and shows how their weights are
+  quantized. Start with open.h (get a model), stats.h (composition per layer), qformat.h (decode a
+  block) and view.h (draw all of it in a Nuklear window of your own).
 */

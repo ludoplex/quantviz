@@ -1,0 +1,26 @@
+DESCRIPTION
+
+  cosmo-sokol: sokol_app / sokol_gfx / Nuklear built for Cosmopolitan, with
+  every OS backend (X11+GL, Win32+GL, macOS stub) compiled into one binary
+  and chosen at run time. Host libraries are loaded through cosmo_dlopen.
+
+ORIGIN
+
+  https://github.com/ludoplex/cosmo-sokol  commit e37e75e
+  sokol (deps/sokol)                     commit eaa1ca79
+  Only the files this build needs were copied (deps, shims without gl.xml,
+  nvapi, win32_tweaks.*, LICENSE).
+
+LICENSE
+
+  cosmo-sokol: Unlicense (LICENSE). sokol: zlib (deps/sokol/LICENSE).
+  Nuklear: MIT / public domain (deps/nuklear/nuklear.h).
+
+LOCAL CHANGES
+
+  shims/linux: XcursorPixel was declared `unsigned long` (8 bytes on
+  x86-64); libXcursor uses `unsigned int` (4 bytes). sokol_app's cursor
+  image buffer was laid out with the wrong stride, and XcursorImageDestroy
+  aborted with a double free when a window was closed. Changed to
+  `typedef unsigned int XcursorPixel;`. Sent upstream
+  as https://github.com/ludoplex/cosmo-sokol/pull/5.

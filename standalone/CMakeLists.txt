@@ -1,29 +1,78 @@
+# quantviz.com: one Cosmopolitan APE (x86-64 + aarch64) around quantviz::view.
+#
+# cmake -S standalone -B build/standalone -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/cosmocc.cmake
 cmake_minimum_required(VERSION 3.14...3.22)
 
-project(GreeterStandalone LANGUAGES CXX)
+project(quantvizStandalone LANGUAGES C)
 
-# --- Import tools ----
+if(NOT CMAKE_C_COMPILER MATCHES "cosmocc")
+  message(
+    FATAL_ERROR
+      "The standalone program is built with cosmocc: pass -DCMAKE_TOOLCHAIN_FILE=<repository>/cmake/cosmocc.cmake"
+  )
+endif()
 
-include(../cmake/tools.cmake)
+set(ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
+set(CS ${ROOT}/third_party/cosmo-sokol)
 
-# ---- Dependencies ----
+add_subdirectory(${ROOT} ${CMAKE_CURRENT_BINARY_DIR}/quantviz)
 
-include(../cmake/CPM.cmake)
+add_executable(
+  ${PROJECT_NAME}
+  source/main.c
+  source/cli.c
+  # cosmo-sokol: every OS backend is compiled in; sokol_cosmo.c picks one at run time
+  ${CS}/shims/sokol/sokol_linux.c
+  ${CS}/shims/linux/gl.c
+  ${CS}/shims/linux/x11.c
+  ${CS}/shims/sokol/sokol_windows.c
+  ${CS}/nvapi/nvapi.c
+  ${CS}/win32_tweaks.c
+  ${CS}/shims/sokol/sokol_macos.c
+  ${CS}/shims/macos/objc_runtime.c
+  ${CS}/shims/sokol/sokol_shared.c
+  ${CS}/shims/sokol/sokol_cosmo.c
+)
+set_target_properties(
+  ${PROJECT_NAME} PROPERTIES OUTPUT_NAME quantviz.com C_STANDARD 11 C_EXTENSIONS ON
+)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CS}/deps/sokol ${CS} source)
+target_compile_options(
+  ${PROJECT_NAME} PRIVATE -mcosmo -Wall -Wno-unused-function -Wno-missing-braces
+)
+target_link_options(${PROJECT_NAME} PRIVATE -mcosmo)
+target_link_libraries(${PROJECT_NAME} PRIVATE quantviz::view)
 
-CPMAddPackage(
-  GITHUB_REPOSITORY jarro2783/cxxopts
-  VERSION 3.3.1
-  OPTIONS "CXXOPTS_BUILD_EXAMPLES NO" "CXXOPTS_BUILD_TESTS NO" "CXXOPTS_ENABLE_INSTALL YES"
+# per-backend header shims (each backend sees only its own OS headers)
+set_source_files_properties(
+  ${CS}/shims/sokol/sokol_linux.c ${CS}/shims/linux/gl.c ${CS}/shims/linux/x11.c
+  PROPERTIES COMPILE_OPTIONS "-I${CS}/shims/linux"
+)
+set_source_files_properties(
+  ${CS}/shims/sokol/sokol_windows.c ${CS}/nvapi/nvapi.c ${CS}/win32_tweaks.c
+  PROPERTIES COMPILE_OPTIONS "-I${CS}/shims/win32;-I${COSMOCC}/include/libc/nt"
+)
+set_source_files_properties(
+  ${CS}/shims/sokol/sokol_macos.c ${CS}/shims/macos/objc_runtime.c PROPERTIES COMPILE_OPTIONS
+                                                                              "-I${CS}/shims/macos"
 )
 
-CPMAddPackage(NAME Greeter SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}/..)
-
-# ---- Create standalone executable ----
-
-file(GLOB sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp)
-
-add_executable(${PROJECT_NAME} ${sources})
-
-set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17 OUTPUT_NAME "Greeter")
-
-target_link_libraries(${PROJECT_NAME} Greeter::Greeter cxxopts)
+# licences and README go into the APE's PKZIP section, readable at /zip/. The payload is appended
+# after linking, so relink when the README changes.
+set(ZIPDIR ${CMAKE_CURRENT_BINARY_DIR}/zipdir)
+set(PAYLOAD ${CMAKE_CURRENT_BINARY_DIR}/payload.zip)
+set(E ${CMAKE_COMMAND} -E)
+set_target_properties(${PROJECT_NAME} PROPERTIES LINK_DEPENDS "${ROOT}/README.md")
+add_custom_command(
+  TARGET ${PROJECT_NAME}
+  POST_BUILD
+  COMMAND ${E} rm -rf ${ZIPDIR} ${PAYLOAD}
+  COMMAND ${E} make_directory ${ZIPDIR}/licenses
+  COMMAND ${E} copy ${ROOT}/README.md ${ZIPDIR}/README.md
+  COMMAND ${E} copy ${CS}/LICENSE ${ZIPDIR}/licenses/cosmo-sokol.txt
+  COMMAND ${E} copy ${CS}/deps/sokol/LICENSE ${ZIPDIR}/licenses/sokol.txt
+  COMMAND ${E} copy ${ROOT}/third_party/ggml-tables/LICENSE ${ZIPDIR}/licenses/ggml-tables.txt
+  COMMAND ${E} chdir ${ZIPDIR} ${E} tar cf ${PAYLOAD} --format=zip .
+  COMMAND ${COSMO_ZIPCOPY} ${PAYLOAD} $<TARGET_FILE:${PROJECT_NAME}>
+  VERBATIM
+)

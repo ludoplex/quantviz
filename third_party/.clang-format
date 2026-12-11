@@ -1,0 +1,3 @@
+# vendored code keeps its own formatting
+DisableFormat: true
+SortIncludes: Never

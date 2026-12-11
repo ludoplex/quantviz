@@ -1,0 +1,20 @@
+DESCRIPTION
+
+  Grid, sign and non-linear value tables of ggml's i-quants (IQ1_S/IQ1_M,
+  IQ2_XXS/IQ2_XS/IQ2_S, IQ3_XXS/IQ3_S, IQ4_NL/IQ4_XS). quantviz uses them to
+  draw the codebooks and to decode blocks read from model files.
+
+ORIGIN
+
+  https://github.com/ggml-org/llama.cpp
+  ggml/src/ggml-common.h at 8642541b255bfb5dc39cd351a178be09013a55d6 (2026-10-28).
+
+LICENSE
+
+  MIT, Copyright (c) 2023-2026 The ggml authors. See LICENSE.
+
+LOCAL CHANGES
+
+  Only the tables listed in ggml_quant_tables.h were extracted (awk, table
+  bodies unchanged); the GPU/Metal/SYCL variants of GGML_TABLE_BEGIN were
+  dropped in favour of the plain C definition.

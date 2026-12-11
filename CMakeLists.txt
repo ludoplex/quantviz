@@ -2,11 +2,10 @@ cmake_minimum_required(VERSION 3.14...3.22)
 
 # ---- Project ----
 
-# Note: update this to your new project's name and version
 project(
-  Greeter
-  VERSION 1.0
-  LANGUAGES CXX
+  quantviz
+  VERSION 0.1.0
+  LANGUAGES C
 )
 
 # ---- Include guards ----
@@ -18,61 +17,82 @@ if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
   )
 endif()
 
-# ---- Add dependencies via CPM ----
-# see https://github.com/TheLartians/CPM.cmake for more info
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+  set(QUANTVIZ_TOP_LEVEL ON)
+else()
+  set(QUANTVIZ_TOP_LEVEL OFF)
+endif()
 
-include(cmake/CPM.cmake)
-
-# PackageProject.cmake will be used to make our target installable
-CPMAddPackage("gh:TheLartians/PackageProject.cmake@1.13.0")
-
-CPMAddPackage(
-  NAME fmt
-  GIT_TAG 12.1.0
-  GITHUB_REPOSITORY fmtlib/fmt
-  OPTIONS "FMT_INSTALL YES" # create an installable target
+option(QUANTVIZ_VIEW "Build quantviz::view, the Nuklear user interface" ON)
+option(QUANTVIZ_INSTALL "Create install rules for quantviz::quantviz" ${QUANTVIZ_TOP_LEVEL})
+# a host that already has Nuklear points this at its own copy, so both compile the same header
+set(QUANTVIZ_NUKLEAR_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cosmo-sokol/deps/nuklear"
+    CACHE PATH "Directory that holds nuklear.h"
 )
 
-# ---- Add source files ----
+# ---- quantviz::quantviz: files, formats, statistics ----
 
-# Note: globbing sources is considered bad practice as CMake's generators may not detect new files
-# automatically. Keep that in mind when changing files, or explicitly mention them here.
-file(GLOB_RECURSE headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h")
-file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp")
-
-# ---- Create library ----
-
-# Note: for header-only libraries change all PUBLIC flags to INTERFACE and create an interface
-# target: add_library(${PROJECT_NAME} INTERFACE)
-add_library(${PROJECT_NAME} ${headers} ${sources})
-set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17)
-
-# being a cross-platform target, we enforce standards conformance on MSVC
-target_compile_options(${PROJECT_NAME} PUBLIC "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive->")
-
-# Link dependencies
-target_link_libraries(${PROJECT_NAME} PRIVATE fmt::fmt)
-
+add_library(
+  quantviz STATIC
+  source/gguf.c
+  source/zip.c
+  source/open.c
+  source/qformat.c
+  source/stats.c
+  source/report.c
+  source/selftest.c
+)
+add_library(quantviz::quantviz ALIAS quantviz)
+# pread, strdup and strcasecmp are POSIX, so ask for GNU C
+set_target_properties(
+  quantviz PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSITION_INDEPENDENT_CODE ON
+)
 target_include_directories(
-  ${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-                         $<INSTALL_INTERFACE:include/${PROJECT_NAME}-${PROJECT_VERSION}>
+  quantviz
+  PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+         $<INSTALL_INTERFACE:include/${PROJECT_NAME}-${PROJECT_VERSION}>
+  PRIVATE third_party/ggml-tables
 )
+target_link_libraries(quantviz PUBLIC m)
+
+# ---- quantviz::view: the user interface, drawn into the host's nk_context ----
+
+if(QUANTVIZ_VIEW)
+  add_library(quantviz_view STATIC source/view.c)
+  add_library(quantviz::view ALIAS quantviz_view)
+  set_target_properties(
+    quantviz_view PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSITION_INDEPENDENT_CODE ON
+  )
+  target_link_libraries(quantviz_view PUBLIC quantviz)
+  target_include_directories(quantviz_view SYSTEM PUBLIC ${QUANTVIZ_NUKLEAR_DIR})
+  # these change Nuklear's struct layouts: PUBLIC so that the host compiles with the same set
+  target_compile_definitions(
+    quantviz_view
+    PUBLIC NK_INCLUDE_FIXED_TYPES
+           NK_INCLUDE_STANDARD_IO
+           NK_INCLUDE_STANDARD_VARARGS
+           NK_INCLUDE_DEFAULT_ALLOCATOR
+           NK_INCLUDE_VERTEX_BUFFER_OUTPUT
+           NK_INCLUDE_FONT_BAKING
+           NK_INCLUDE_DEFAULT_FONT
+  )
+endif()
 
 # ---- Create an installable target ----
 # this allows users to install and find the library via `find_package()`.
 
-# the location where the project's version header will be placed should match the project's regular
-# header paths
-string(TOLOWER ${PROJECT_NAME}/version.h VERSION_HEADER_LOCATION)
-
-packageProject(
-  NAME ${PROJECT_NAME}
-  VERSION ${PROJECT_VERSION}
-  NAMESPACE ${PROJECT_NAME}
-  BINARY_DIR ${PROJECT_BINARY_DIR}
-  INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include
-  INCLUDE_DESTINATION include/${PROJECT_NAME}-${PROJECT_VERSION}
-  VERSION_HEADER "${VERSION_HEADER_LOCATION}"
-  COMPATIBILITY SameMajorVersion
-  DEPENDENCIES "fmt 10.2.1"
-)
+if(QUANTVIZ_INSTALL)
+  include(cmake/CPM.cmake)
+  CPMAddPackage("gh:TheLartians/PackageProject.cmake@1.13.0")
+  packageProject(
+    NAME ${PROJECT_NAME}
+    VERSION ${PROJECT_VERSION}
+    NAMESPACE ${PROJECT_NAME}
+    BINARY_DIR ${PROJECT_BINARY_DIR}
+    INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include
+    INCLUDE_DESTINATION include/${PROJECT_NAME}-${PROJECT_VERSION}
+    VERSION_HEADER "quantviz/version.h"
+    COMPATIBILITY SameMajorVersion
+  )
+endif()
