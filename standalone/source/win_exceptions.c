@@ -1,7 +1,7 @@
 /* Lets Windows DLLs raise and catch their own exceptions inside an APE.
  *
  * Windows code uses exceptions internally: RPC errors, C++ throw, OutputDebugString. Vectored
- * handlers run before the __except block that is waiting for them, and Cosmopolitan (4.0.2, and
+ * handlers run before the __except block that is waiting for them, and Cosmopolitan (5.0.0, and
  * master on 2026-12-11) registers two that end the process for every exception code. One real case:
  * NVIDIA's OpenGL driver asks winspool.drv about printers while it creates a context, which raises
  * RPC error 1753 when the Print Spooler service is disabled.

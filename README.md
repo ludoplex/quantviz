@@ -86,7 +86,7 @@ IQ2_XXS, IQ2_XS, IQ4_NL, Q5_K and Q6_K tensors.
 
 ## Build
 
-The program needs [cosmocc](https://github.com/jart/cosmopolitan/releases) 4.0.2
+The program needs [cosmocc](https://github.com/jart/cosmopolitan/releases) 5.0.0
 (set `COSMOCC` to its directory), and cmake:
 
 ```bash

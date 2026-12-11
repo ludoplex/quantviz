@@ -24,3 +24,8 @@ LOCAL CHANGES
   aborted with a double free when a window was closed. Changed to
   `typedef unsigned int XcursorPixel;`. Sent upstream
   as https://github.com/ludoplex/cosmo-sokol/pull/5.
+
+  shims/cosmo, shims/sokol/sokol_linux.c: cosmo_dlopen() in the Cosmopolitan
+  5.0.0 release crashes on x86-64 Linux. shims/cosmo is the upstream file with
+  the proposed fix (jart/cosmopolitan pull request 1539), and sokol_linux.c
+  calls the GLX functions through cosmo_dltramp(). Copied from cosmo-sokol.

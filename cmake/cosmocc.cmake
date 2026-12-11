@@ -5,7 +5,7 @@ if(NOT COSMOCC)
   if(DEFINED ENV{COSMOCC})
     set(COSMOCC "$ENV{COSMOCC}")
   else()
-    set(COSMOCC "$ENV{HOME}/.local/opt/cosmocc-4.0.2")
+    set(COSMOCC "$ENV{HOME}/.local/opt/cosmocc-5.0.0")
   endif()
 endif()
 set(COSMOCC
