@@ -30,7 +30,7 @@ int qv_selftest(FILE *out) {
   qv_block b;
   qv_decode_block(16, blk, &b);
   for (int g = 0; g < 32; g++) {
-    qv_cand c;
+    qv_cand c = {-1, 0, 0, 0};
     qv_snap8(QV_GRID_IQ2XXS, b.g[g].w, b.g[g].scale, &c, 1);
     if (c.index != b.g[g].grid_index || c.dist2 > 1e-6f || c.neg != b.g[g].neg) {
       fprintf(out, "snap mismatch g%d: idx %d vs %d, dist %g\n", g, c.index, b.g[g].grid_index,

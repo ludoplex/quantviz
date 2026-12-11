@@ -124,6 +124,8 @@ const qv_grid_info *qv_grid(int kind) {
   return kind > 0 && kind < QV_GRID_COUNT ? &GRIDS[kind] : NULL;
 }
 int qv_grid_coord(int kind, int i, int j) {
+  const qv_grid_info *gi = qv_grid(kind);
+  if (!gi || i < 0 || i >= gi->n || j < 0 || j > 7) return 0;
   switch (kind) {
     case QV_GRID_IQ2XXS:
       return (int)((iq2xxs_grid[i] >> (8 * j)) & 0xff);
@@ -632,7 +634,9 @@ static void push_cand(qv_cand *out, int *n, int k, qv_cand c) {
 
 int qv_snap8(int kind, const float x[8], float scale, qv_cand *out, int k) {
   const qv_grid_info *gi = qv_grid(kind);
-  if (!gi || gi->dim != 8 || scale <= 0 || k <= 0) return 0;
+  if (!gi || gi->dim != 8 || !isfinite(scale) || scale <= 0 || k <= 0) return 0;
+  for (int j = 0; j < 8; j++)
+    if (!isfinite(x[j] / scale)) return 0;
   int n = 0;
   if (kind == QV_GRID_IQ1S) {
     float v[8];

@@ -924,13 +924,16 @@ static void draw_grid(struct nk_context *ctx, float body_h) {
   float in8[8];
   int have = G.blk_ok && qv_type(G.blk.type) && qv_type(G.blk.type)->grid == G.grid_kind
              && G.group < G.blk.n_groups && gi->dim == 8;
+  int finite = 0;
   if (have) {
     const qv_group *g = &G.blk.g[G.group];
     mk.sel = g->grid_index;
     cand[0] = (qv_cand){g->grid_index, 0, g->neg, g->delta};
     mk.cand = cand;
     mk.ncand = 1;
-    for (int j = 0; j < 8; j++) in8[j] = g->w[j] / g->scale;
+    /* an all-zero block stores scale 0: it has a point, but no weights / scale to plot */
+    finite = 1;
+    for (int j = 0; j < 8; j++) finite &= isfinite(in8[j] = g->w[j] / g->scale) != 0;
   }
   float h = body_h - 34;
   nk_layout_row_begin(ctx, NK_STATIC, h, 2);
@@ -981,7 +984,7 @@ static void draw_grid(struct nk_context *ctx, float body_h) {
         nk_labelf(ctx, NK_TEXT_LEFT, "selected: block %lld group %d -> point %d = (%s)", G.block,
                   G.group, g->grid_index, co);
       }
-      parallel_coords(ctx, 200, G.grid_kind, have ? &mk : NULL, have ? in8 : NULL);
+      parallel_coords(ctx, 200, G.grid_kind, have ? &mk : NULL, finite ? in8 : NULL);
       draw_orbits(ctx, G.grid_kind, h - 300);
     } else {
       nk_label(ctx,
@@ -1268,6 +1271,14 @@ static void draw_snap(struct nk_context *ctx, float body_h) {
   }
   qv_cand c[8];
   int nc = qv_snap8(kind, x, scale, c, 8);
+  if (nc <= 0) {
+    nk_layout_row_dynamic(ctx, 20, 1);
+    nk_labelf(ctx, NK_TEXT_LEFT,
+              "Nothing to snap: this group's scale is %g (a block of zeros stores scale 0). Pick "
+              "another block.",
+              scale);
+    return;
+  }
   float snapped[8], in8[8];
   for (int j = 0; j < 8; j++) {
     float v = scale * (qv_grid_coord(kind, c[0].index, j) + c[0].delta);

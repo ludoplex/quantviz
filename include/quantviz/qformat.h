@@ -114,7 +114,9 @@ typedef struct {
 
 /* Nearest grid points to x (8 weights) at multiplier `scale`. Applies the
  * grid's sign rule (parity-implied 8th sign for IQ2; signed points + delta for
- * IQ1). Writes up to k candidates sorted by squared distance in grid units. */
+ * IQ1). Writes up to k candidates sorted by squared distance in grid units and
+ * returns how many. Returns 0 and writes nothing when there is no grid to snap to: a scale that is
+ * not positive (an all-zero block stores 0) or a value that is not finite. */
 int qv_snap8(int kind, const float x[8], float scale, qv_cand *out, int k);
 /* Pick the sub-block multiplier that minimises snapping error of n groups. */
 float qv_best_scale(int kind, const float *x, int n_groups);

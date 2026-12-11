@@ -4,6 +4,7 @@
 #include <quantviz/report.h>
 #include <quantviz/stats.h>
 
+#include <cmath>
 #include <string>
 
 #include "fixtures.h"
@@ -51,4 +52,25 @@ TEST_CASE("statistics are weighted by parameters and leave lookup tables out") {
   CHECK(s.total.n_tensors == 2);
   qv_stats_free(&s);
   qv_model_free(&m);
+}
+
+TEST_CASE("snapping reports when there is nothing to snap to") {
+  const float x[8] = {1, -1, 1, 1, 1, 1, 1, 1}, zeros[8] = {};
+  const float bad[8] = {1, NAN, 1, 1, 1, 1, 1, 1};
+  qv_cand c[8];
+  CHECK(qv_snap8(QV_GRID_IQ2XXS, x, 0.05f, c, 8) == 8);
+  for (int kind : {QV_GRID_IQ2XXS, QV_GRID_IQ2XS, QV_GRID_IQ2S, QV_GRID_IQ1S}) {
+    for (float scale : {0.0f, -1.0f, INFINITY, -INFINITY, NAN})
+      CHECK(qv_snap8(kind, x, scale, c, 8) == 0);
+    CHECK(qv_snap8(kind, zeros, 0, c, 8) == 0);
+    CHECK(qv_snap8(kind, bad, 1, c, 8) == 0);
+  }
+  CHECK(qv_snap8(QV_GRID_IQ4NL, x, 1, c, 8) == 0);
+}
+
+TEST_CASE("codebook lookups outside the table return 0") {
+  for (int kind = -1; kind <= QV_GRID_COUNT; kind++)
+    for (int i : {-1, 2048, 1 << 30}) CHECK(qv_grid_coord(kind, i, 0) == 0);
+  CHECK(qv_grid_coord(QV_GRID_IQ2XXS, 0, 8) == 0);
+  CHECK(qv_grid_coord(QV_GRID_IQ2XXS, 0, 0) == 8);
 }

@@ -182,3 +182,29 @@ TEST_CASE("every type draws, whether or not its blocks can be decoded") {
     qv_view_free(v);
   }
 }
+
+TEST_CASE("blocks whose scale is zero, negative, infinite or NaN still draw") {
+  // the first two bytes of these blocks are the fp16 scale; an all-zero block is common in practice
+  for (std::uint16_t scale : {0x0000, 0x8000, 0xbc00, 0x7c00, 0xfc00, 0x7e00}) {
+    for (int type : {16, 17, 22, 19, 29, 20, 8}) {
+      CAPTURE(scale);
+      CAPTURE(type);
+      const qv_type_info* ti = qv_type(type);
+      Bytes data(static_cast<std::size_t>(ti->bytes), scale ? '\x5a' : '\0');
+      std::memcpy(&data[0], &scale, sizeof scale);
+      File f("scale.gguf", gguf({{"blk.0.x",
+                                  static_cast<std::uint32_t>(type),
+                                  {static_cast<std::uint64_t>(ti->blk)},
+                                  data}}));
+      qv_view* v = qv_view_new();
+      char msg[512];
+      REQUIRE(qv_view_open(v, f.path(), "", "", msg, sizeof msg) == 0);
+      Host host;
+      for (int tab = 0; tab < QV_TAB_COUNT; tab++) {
+        qv_view_set_tab(v, tab);
+        host.frame(v);
+      }
+      qv_view_free(v);
+    }
+  }
+}
