@@ -26,6 +26,7 @@
 #include "quantviz/view.h"
 #include "util/sokol_nuklear.h"
 #include "win32_tweaks.h"
+#include "win_exceptions.h"
 
 extern void glReadPixels(int x, int y, int w, int h, unsigned fmt, unsigned type, void *px);
 
@@ -127,11 +128,12 @@ static float env_float(const char *name, float fallback) {
 }
 
 int main(int argc, char *argv[]) {
+  win_exceptions_init();
   ShowCrashReports();
   if (!(app.view = qv_view_new())) return 1;
   qv_model *m = qv_view_model(app.view);
   if (cli_parse(argc, argv, m, &app.o)) return 2;
-  if (app.o.selftest) return qv_selftest(stdout) != 0;
+  if (app.o.selftest) return win_exceptions_selftest(stdout) || qv_selftest(stdout);
   if (app.o.dump) {
     qv_report(stdout, m, app.o.filter, app.o.tensor, app.o.block, app.o.group);
     return 0;

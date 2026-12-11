@@ -21,6 +21,7 @@ add_executable(
   ${PROJECT_NAME}
   source/main.c
   source/cli.c
+  source/win_exceptions.c
   # cosmo-sokol: every OS backend is compiled in; sokol_cosmo.c picks one at run time
   ${CS}/shims/sokol/sokol_linux.c
   ${CS}/shims/linux/gl.c
@@ -40,7 +41,11 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${CS}/deps/sokol ${CS} source
 target_compile_options(
   ${PROJECT_NAME} PRIVATE -mcosmo -Wall -Wno-unused-function -Wno-missing-braces
 )
-target_link_options(${PROJECT_NAME} PRIVATE -mcosmo)
+# see source/win_exceptions.c
+target_link_options(
+  ${PROJECT_NAME} PRIVATE -mcosmo -Wl,--wrap=__imp_AddVectoredExceptionHandler
+  -Wl,--wrap=AddVectoredExceptionHandler
+)
 target_link_libraries(${PROJECT_NAME} PRIVATE quantviz::view)
 
 # per-backend header shims (each backend sees only its own OS headers)
@@ -56,6 +61,9 @@ set_source_files_properties(
   ${CS}/shims/sokol/sokol_macos.c ${CS}/shims/macos/objc_runtime.c PROPERTIES COMPILE_OPTIONS
                                                                               "-I${CS}/shims/macos"
 )
+
+add_executable(pe_stack source/pe_stack.c)
+add_dependencies(${PROJECT_NAME} pe_stack)
 
 # licences and README go into the APE's PKZIP section, readable at /zip/. The payload is appended
 # after linking, so relink when the README changes.
@@ -74,5 +82,6 @@ add_custom_command(
   COMMAND ${E} copy ${ROOT}/third_party/ggml-tables/LICENSE ${ZIPDIR}/licenses/ggml-tables.txt
   COMMAND ${E} chdir ${ZIPDIR} ${E} tar cf ${PAYLOAD} --format=zip .
   COMMAND ${COSMO_ZIPCOPY} ${PAYLOAD} $<TARGET_FILE:${PROJECT_NAME}>
+  COMMAND pe_stack $<TARGET_FILE:${PROJECT_NAME}> 0x100000
   VERBATIM
 )
