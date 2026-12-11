@@ -109,6 +109,20 @@ ctest --test-dir build/test
 `cmake --build build/test --target fix-format` formats the sources. It needs
 `clang-format==14.0.6`, `cmake_format==0.6.11` and `pyyaml` from pip.
 
+## Checks
+
+There is no hosted CI. One script runs every check on your own machines:
+
+```bash
+node test/check.mjs
+```
+
+It builds the program and its tests once, as portable executables, then runs
+those same two files here, under Wine if it is installed, and over ssh on the
+machines you list in `~/.config/quantviz/machines.json`. On Windows machines it
+can also draw every tab and check the images. The format of the list and the
+options are at the top of [test/check.mjs](test/check.mjs).
+
 ## Inside other programs
 
 | target | what it is |
@@ -153,6 +167,9 @@ the data itself.
   circles to stay inside that budget.
 - The macOS backend in cosmo-sokol is a stub; the binary runs on Linux (X11 +
   GL) and Windows.
+- On Windows, an access violation that a system DLL or driver would have caught
+  itself still ends the program. Other exceptions are left to Windows (see
+  `standalone/source/win_exceptions.c`).
 - The library uses `pread` and GCC/Clang overflow builtins, so it does not build
   with MSVC. `quantviz.com` is the Windows version.
 

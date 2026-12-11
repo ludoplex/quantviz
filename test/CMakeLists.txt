@@ -36,6 +36,9 @@ if(TARGET quantviz::view)
   target_link_libraries(${PROJECT_NAME} quantviz::view)
 endif()
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17)
+if(COSMOCC) # doctest's own declarations do not match cosmocc's C++ library
+  target_compile_definitions(${PROJECT_NAME} PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)
+endif()
 
 # enable compiler warnings
 if(NOT TEST_INSTALLED_VERSION)
