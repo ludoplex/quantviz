@@ -1,3 +1,4 @@
+# Builds quantviz.com once, then runs that same file on every OS and architecture it claims.
 name: Standalone
 
 on:
@@ -11,25 +12,61 @@ on:
       - main
 
 env:
-  CPM_SOURCE_CACHE: ${{ github.workspace }}/cpm_modules
+  COSMOCC_VERSION: 4.0.2
+  COSMOCC_SHA256: 85b8c37a406d862e656ad4ec14be9f6ce474c1b436b9615e91a55208aced3f44
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - uses: actions/cache@v3
+      - uses: actions/cache@v4
+        id: cosmocc
         with:
-          path: "**/cpm_modules"
-          key: ${{ github.workflow }}-cpm-modules-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake') }}
+          path: ~/cosmocc
+          key: cosmocc-${{ env.COSMOCC_VERSION }}
+
+      - name: fetch cosmocc
+        if: steps.cosmocc.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSLo cosmocc.zip https://github.com/jart/cosmopolitan/releases/download/$COSMOCC_VERSION/cosmocc-$COSMOCC_VERSION.zip
+          echo "$COSMOCC_SHA256  cosmocc.zip" | sha256sum -c
+          unzip -q cosmocc.zip -d ~/cosmocc
+          rm cosmocc.zip
 
       - name: configure
-        run: cmake -Sstandalone -Bbuild -DCMAKE_BUILD_TYPE=Debug
+        run: cmake -Sstandalone -Bbuild -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/cosmocc.cmake -DCOSMOCC=$HOME/cosmocc
 
       - name: build
         run: cmake --build build -j4
 
-      - name: run
-        run: ./build/Greeter
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantviz
+          path: build/quantviz.com
+
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: quantviz
+
+      - name: selftest
+        if: runner.os != 'Windows'
+        run: |
+          chmod +x quantviz.com
+          sh ./quantviz.com --selftest
+
+      - name: selftest
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: quantviz.com --selftest
