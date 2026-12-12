@@ -120,6 +120,12 @@ static void event(const sapp_event *ev) {
             ev->type == SAPP_EVENTTYPE_MOUSE_DOWN ? "down" : "up", ev->mouse_button, ev->mouse_x,
             ev->mouse_y, qv_view_tab(app.view));
   snk_handle_event(ev);
+  /* sokol_nuklear has no mapping for Home and End; queue them where it queues the other keys */
+  if (ev->key_code == SAPP_KEYCODE_HOME || ev->key_code == SAPP_KEYCODE_END) {
+    enum nk_keys key = ev->key_code == SAPP_KEYCODE_HOME ? NK_KEY_TEXT_START : NK_KEY_TEXT_END;
+    if (ev->type == SAPP_EVENTTYPE_KEY_DOWN) _snuklear.keys_down[key] = true;
+    if (ev->type == SAPP_EVENTTYPE_KEY_UP) _snuklear.keys_up[key] = true;
+  }
 }
 
 static float env_float(const char *name, float fallback) {
