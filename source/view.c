@@ -171,13 +171,11 @@ static struct nk_rect take(struct nk_context *ctx, float h) {
 /* nk_tooltip() draws one line; split on '\n' into a sized tooltip panel */
 static void tooltip_lines(struct nk_context *ctx, const char *buf) {
   float w = 0;
-  int n = 0;
   for (const char *p = buf; *p;) {
     const char *e = strchr(p, '\n');
     int len = e ? (int)(e - p) : (int)strlen(p);
     float lw = FONT->width(FONT->userdata, FONT->height, p, len);
     if (lw > w) w = lw;
-    n++;
     p += len + (e ? 1 : 0);
   }
   if (!nk_tooltip_begin(ctx, w + 16)) return;

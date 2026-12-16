@@ -86,8 +86,9 @@ IQ2_XXS, IQ2_XS, IQ4_NL, Q5_K and Q6_K tensors.
 
 ## Build
 
-The program needs [cosmocc](https://github.com/jart/cosmopolitan/releases) 4.0.2
-(set `COSMOCC` to its directory), and cmake:
+The program needs cosmocc 5.0.0 and cmake. The toolchain file fetches cosmocc to
+`.cosmocc/5.0.0` with `scripts/download-cosmocc.sh` and checks the sha256 in
+`cosmocc.mk`; set `COSMOCC` to use another copy of cosmocc 5.0.0:
 
 ```bash
 cmake -S standalone -B build/standalone -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/cosmocc.cmake
